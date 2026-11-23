@@ -3,4 +3,5 @@
 /secrets/*
 !/secrets/readme.md
 /ssl_script/cbb.yaml
+/cert_manager/*.yaml
 .DS_Store

@@ -1,0 +1,60 @@
+########################################################################
+# AVN: weekly coturn restart
+# coturn only loads its TLS certificate (cert-stream-<domain>) at pod
+# start, so a renewed certificate is not served on TURN-TLS port 5349
+# until the pod restarts. Restarting weekly keeps it well inside the
+# renewal window. Only applied to clusters that still run a coturn pod.
+########################################################################
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coturn-restart-sa
+  namespace: $Namespace
+---
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: coturn-restart
+  namespace: $Namespace
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  resourceNames: ["coturn"]
+  verbs: ["get", "patch"]
+---
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: coturn-restart
+  namespace: $Namespace
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: coturn-restart
+subjects:
+- kind: ServiceAccount
+  name: coturn-restart-sa
+  namespace: $Namespace
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: coturn-restart
+  namespace: $Namespace
+spec:
+  # Sundays 03:00 UTC
+  schedule: "0 3 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          serviceAccountName: coturn-restart-sa
+          restartPolicy: Never
+          containers:
+          - name: kubectl
+            image: registry.k8s.io/kubectl:v1.36.0
+            args: ["rollout", "restart", "deployment/coturn", "-n", "$Namespace"]

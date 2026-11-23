@@ -1,0 +1,77 @@
+########################################################################
+# AVN: automatic certificate renewal with cert-manager
+# Replaces the manual `npm run gen-ssl` renewal. cert-manager keeps the
+# same cert-<domain> secrets that the ingresses already reference and
+# renews each certificate when a third of its lifetime remains.
+########################################################################
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: $ADM_EMAIL
+    privateKeySecretRef:
+      name: letsencrypt-account-key
+    solvers:
+    - http01:
+        ingress:
+          class: haproxy
+          ingressTemplate:
+            metadata:
+              annotations:
+                # The challenge is served over plain HTTP
+                haproxy.org/ssl-redirect: "false"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-$HUB_DOMAIN
+  namespace: $Namespace
+spec:
+  secretName: cert-$HUB_DOMAIN
+  dnsNames:
+  - $HUB_DOMAIN
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-assets-$HUB_DOMAIN
+  namespace: $Namespace
+spec:
+  secretName: cert-assets-$HUB_DOMAIN
+  dnsNames:
+  - assets-$HUB_DOMAIN
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-stream-$HUB_DOMAIN
+  namespace: $Namespace
+spec:
+  secretName: cert-stream-$HUB_DOMAIN
+  dnsNames:
+  - stream-$HUB_DOMAIN
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-cors-$HUB_DOMAIN
+  namespace: $Namespace
+spec:
+  secretName: cert-cors-$HUB_DOMAIN
+  dnsNames:
+  - cors-$HUB_DOMAIN
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt

@@ -314,7 +314,11 @@ async function runProtooWebSocketServer()
 			maxReceivedFrameSize     : 960000, // 960 KBytes.
 			maxReceivedMessageSize   : 960000,
 			fragmentOutgoingMessages : true,
-			fragmentationThreshold   : 960000
+			fragmentationThreshold   : 960000,
+			// Ping every client well inside the load balancer's 60 second idle timeout. The library default is
+			// 60 seconds, which loses the race and gets an idle signalling connection cut
+			keepalive                : true,
+			keepaliveInterval        : 20000
 		});
 
 	// Handle connections from clients.

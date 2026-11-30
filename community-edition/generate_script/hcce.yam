@@ -1289,6 +1289,9 @@ kind: Service
 metadata:
   name: lb
   namespace: $Namespace
+  annotations:
+    # Seconds a silent connection is kept. The voice server and its clients ping every 20 seconds
+    service.beta.kubernetes.io/aws-load-balancer-connection-idle-timeout: "120"
 spec:
   type: LoadBalancer
   externalTrafficPolicy: Local

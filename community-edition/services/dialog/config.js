@@ -126,9 +126,9 @@ const config =
 		{
 			listenIps :
 			[
-				{
-					ip : process.env.MEDIASOUP_LISTEN_IP || '127.0.0.1'
-				},
+				// AVN: no 127.0.0.1 default. It gave every browser a loopback ICE
+				// candidate, which raises Chrome's Local Network Access prompt.
+				...(process.env.MEDIASOUP_LISTEN_IP ? [ { ip: process.env.MEDIASOUP_LISTEN_IP } ] : []),
 				{
 					ip          : '0.0.0.0',
 					announcedIp : process.env.MEDIASOUP_ANNOUNCED_IP
